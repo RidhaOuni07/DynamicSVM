@@ -56,6 +56,15 @@ python run_benchmarks.py
 
 The benchmark includes `eta` selection on validation data and reports performance on held-out test data. The selected `eta` is split- and dataset-dependent; it is not a universal setting.
 
+Run the UCI benchmark for repository IDs 53 (Iris), 45 (Heart Disease), 17 (Breast Cancer Wisconsin), and 320 (Student Performance) with:
+
+```console
+pip install -e ".[benchmark]"
+python run_uci_benchmarks.py
+```
+
+It compares OCSVM, COSVM, ICOSVM, and IDCOSVM with raw features and with a stacked autoencoder representation. Results and ROC-AUC, PR-AUC, and balanced-accuracy plots are saved under `uci_benchmark_results/`. Training uses only inliers; the majority target class is used as the inlier by default, with Heart Disease target 0 treated as healthy and Student Performance `G3 >= 10` treated as passing. Features are imputed/scaled from training inliers only, and the covariance parameter is selected on validation data before test evaluation. The fetch helper uses `certifi`'s verified CA bundle for CSV downloads if `SSL_CERT_FILE` is not already configured.
+
 ## Development tests
 
 ```console

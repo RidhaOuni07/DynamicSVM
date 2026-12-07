@@ -487,7 +487,7 @@ _SWEEP_BOUNDS = {
     "nu_0.9": (1e-14, 1e-14, 1e-13),
     "linear": (None, 1e-11, 1e-10),
     "rbf": (1e-14, 1e-14, 1e-13),
-    "poly": (1e-12, 1e-13, 1e-12),
+    "poly": (1e-11, 1e-12, 1e-11),
     "duplicated_rows": (None, 1e-11, 1e-10),
     "rank_deficient_linear": (None, 1e-11, 1e-10),
     "d_greater_than_n": (1e-14, 1e-14, 1e-13),

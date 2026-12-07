@@ -32,7 +32,11 @@ from dynamicsvm.benchmarks.datasets import (
     make_benchmark_circles
 )
 from dynamicsvm.utils.kkt import kkt_report, oneclass_kkt_report
-from dynamicsvm.utils.metrics import accuracy_score
+from dynamicsvm.utils.metrics import (
+    accuracy_score,
+    average_precision_score,
+    binary_precision_recall,
+)
 
 
 def compute_roc_auc(y_true_binary: np.ndarray, scores: np.ndarray) -> float:
@@ -390,6 +394,18 @@ std_ocsvm_bal_acc = []
 cosvm_bal_acc = []
 icosvm_bal_acc = []
 idcosvm_bal_acc = []
+std_ocsvm_pr_auc = []
+cosvm_pr_auc = []
+icosvm_pr_auc = []
+idcosvm_pr_auc = []
+std_ocsvm_anomaly_precision = []
+cosvm_anomaly_precision = []
+icosvm_anomaly_precision = []
+idcosvm_anomaly_precision = []
+std_ocsvm_anomaly_recall = []
+cosvm_anomaly_recall = []
+icosvm_anomaly_recall = []
+idcosvm_anomaly_recall = []
 selected_eta_by_ratio = []
 eta_validation_auc_by_ratio = []
 
@@ -415,8 +431,16 @@ for ratio_index, ratio in enumerate(anisotropy_ratios):
     
     auc_std_ocsvm = compute_roc_auc((y_test == 1).astype(int), scores_svm)
     bacc_std_ocsvm = compute_balanced_accuracy(y_test, preds_svm)
+    anomaly_labels = (y_test == -1).astype(int)
+    std_precision, std_recall = binary_precision_recall(
+        anomaly_labels, (preds_svm == -1).astype(int)
+    )
+    std_pr_auc = average_precision_score(anomaly_labels, -scores_svm)
     std_ocsvm_roc_auc.append(auc_std_ocsvm)
     std_ocsvm_bal_acc.append(bacc_std_ocsvm)
+    std_ocsvm_pr_auc.append(std_pr_auc)
+    std_ocsvm_anomaly_precision.append(std_precision)
+    std_ocsvm_anomaly_recall.append(std_recall)
     
     # Use validation-selected eta for batch and streaming covariance-guided models.
     cosvm = COSVM(nu=0.1, eta=best_eta, kernel="rbf", gamma="scale")
@@ -426,8 +450,15 @@ for ratio_index, ratio in enumerate(anisotropy_ratios):
     
     auc_cosvm = compute_roc_auc((y_test == 1).astype(int), scores_cosvm)
     bacc_cosvm = compute_balanced_accuracy(y_test, preds_cosvm)
+    cosvm_precision, cosvm_recall = binary_precision_recall(
+        anomaly_labels, (preds_cosvm == -1).astype(int)
+    )
+    cosvm_pr = average_precision_score(anomaly_labels, -scores_cosvm)
     cosvm_roc_auc.append(auc_cosvm)
     cosvm_bal_acc.append(bacc_cosvm)
+    cosvm_pr_auc.append(cosvm_pr)
+    cosvm_anomaly_precision.append(cosvm_precision)
+    cosvm_anomaly_recall.append(cosvm_recall)
     
     icosvm = ICOSVM(nu=0.1, eta=best_eta, kernel="rbf", gamma="scale")
     icosvm.fit(X_train_norm)
@@ -436,8 +467,15 @@ for ratio_index, ratio in enumerate(anisotropy_ratios):
     
     auc_icosvm = compute_roc_auc((y_test == 1).astype(int), scores_icosvm)
     bacc_icosvm = compute_balanced_accuracy(y_test, preds_icosvm)
+    icosvm_precision, icosvm_recall = binary_precision_recall(
+        anomaly_labels, (preds_icosvm == -1).astype(int)
+    )
+    icosvm_pr = average_precision_score(anomaly_labels, -scores_icosvm)
     icosvm_roc_auc.append(auc_icosvm)
     icosvm_bal_acc.append(bacc_icosvm)
+    icosvm_pr_auc.append(icosvm_pr)
+    icosvm_anomaly_precision.append(icosvm_precision)
+    icosvm_anomaly_recall.append(icosvm_recall)
     
     idcosvm = IncrementalDecrementalCOSVM(nu=0.1, eta=best_eta, kernel="rbf", gamma="scale")
     idcosvm.fit(X_train_norm)
@@ -446,8 +484,15 @@ for ratio_index, ratio in enumerate(anisotropy_ratios):
     
     auc_idcosvm = compute_roc_auc((y_test == 1).astype(int), scores_idcosvm)
     bacc_idcosvm = compute_balanced_accuracy(y_test, preds_idcosvm)
+    idcosvm_precision, idcosvm_recall = binary_precision_recall(
+        anomaly_labels, (preds_idcosvm == -1).astype(int)
+    )
+    idcosvm_pr = average_precision_score(anomaly_labels, -scores_idcosvm)
     idcosvm_roc_auc.append(auc_idcosvm)
     idcosvm_bal_acc.append(bacc_idcosvm)
+    idcosvm_pr_auc.append(idcosvm_pr)
+    idcosvm_anomaly_precision.append(idcosvm_precision)
+    idcosvm_anomaly_recall.append(idcosvm_recall)
     
     print(f"  Ratio: {ratio:4.1f} | selected eta: {best_eta:.2f} (val AUC {validation_auc:.4f}) | Std OCSVM AUC: {auc_std_ocsvm:.4f} | COSVM AUC: {auc_cosvm:.4f} | ICOSVM AUC: {auc_icosvm:.4f} | IDCOSVM AUC: {auc_idcosvm:.4f}")
 
@@ -463,7 +508,19 @@ results["benchmark3"] = {
     "standard_ocsvm_bal_acc": std_ocsvm_bal_acc,
     "cosvm_bal_acc": cosvm_bal_acc,
     "icosvm_bal_acc": icosvm_bal_acc,
-    "idcosvm_bal_acc": idcosvm_bal_acc
+    "idcosvm_bal_acc": idcosvm_bal_acc,
+    "standard_ocsvm_pr_auc": std_ocsvm_pr_auc,
+    "cosvm_pr_auc": cosvm_pr_auc,
+    "icosvm_pr_auc": icosvm_pr_auc,
+    "idcosvm_pr_auc": idcosvm_pr_auc,
+    "standard_ocsvm_anomaly_precision": std_ocsvm_anomaly_precision,
+    "cosvm_anomaly_precision": cosvm_anomaly_precision,
+    "icosvm_anomaly_precision": icosvm_anomaly_precision,
+    "idcosvm_anomaly_precision": idcosvm_anomaly_precision,
+    "standard_ocsvm_anomaly_recall": std_ocsvm_anomaly_recall,
+    "cosvm_anomaly_recall": cosvm_anomaly_recall,
+    "icosvm_anomaly_recall": icosvm_anomaly_recall,
+    "idcosvm_anomaly_recall": idcosvm_anomaly_recall,
 }
 
 # Plot 6: ROC-AUC vs Anisotropy Ratio
@@ -495,6 +552,62 @@ plt.legend()
 plt.tight_layout()
 plt.savefig('benchmark_figures/fig7_balanced_accuracy.png', dpi=200)
 plt.close()
+
+# Plot 8: Precision, Recall, and PR-AUC vs Anisotropy Ratio
+fig, axes = plt.subplots(1, 3, figsize=(18, 5), sharex=True, sharey=True)
+metric_series = [
+    (
+        "Anomaly Precision",
+        [
+            std_ocsvm_anomaly_precision,
+            cosvm_anomaly_precision,
+            icosvm_anomaly_precision,
+            idcosvm_anomaly_precision,
+        ],
+    ),
+    (
+        "Anomaly Recall",
+        [
+            std_ocsvm_anomaly_recall,
+            cosvm_anomaly_recall,
+            icosvm_anomaly_recall,
+            idcosvm_anomaly_recall,
+        ],
+    ),
+    (
+        "PR-AUC (Average Precision)",
+        [std_ocsvm_pr_auc, cosvm_pr_auc, icosvm_pr_auc, idcosvm_pr_auc],
+    ),
+]
+model_labels = [
+    "Standard OCSVM (eta = 1.0)",
+    "COSVM",
+    "ICOSVM",
+    "IDCOSVM",
+]
+model_styles = ["o--", "s-", "D:", "^-."]
+model_colors = ["#e41a1c", "#377eb8", "#984ea3", "#4daf4a"]
+for ax, (metric_title, metric_values) in zip(axes, metric_series):
+    for values, label, style, color in zip(
+        metric_values, model_labels, model_styles, model_colors
+    ):
+        ax.plot(
+            anisotropy_ratios,
+            values,
+            style,
+            label=label,
+            color=color,
+            linewidth=2,
+        )
+    ax.set_title(metric_title)
+    ax.set_xlabel("Anisotropy Variance Ratio")
+    ax.grid(True, which="both", ls="--", alpha=0.5)
+axes[0].set_ylabel("Score")
+axes[-1].legend(loc="best", fontsize=8)
+fig.suptitle("Anomaly Precision, Recall, and PR-AUC across Anisotropic Ratios")
+fig.tight_layout()
+fig.savefig('benchmark_figures/fig8_precision_recall_pr_auc.png', dpi=200)
+plt.close(fig)
 
 
 # ==============================================================================
@@ -690,6 +803,11 @@ for dist_index, dist_name in enumerate(distributions):
         auc = compute_roc_auc((y_eval == 1).astype(int), scores)
         bacc = compute_balanced_accuracy(y_eval, preds)
         acc = accuracy_score(y_eval, preds)
+        anomaly_labels = (y_eval == -1).astype(int)
+        anomaly_precision, anomaly_recall = binary_precision_recall(
+            anomaly_labels, (preds == -1).astype(int)
+        )
+        pr_auc = average_precision_score(anomaly_labels, -scores)
         
         n_sv = len(model.support_)
         sv_ratio = n_sv / len(X_tr)
@@ -698,6 +816,9 @@ for dist_index, dist_name in enumerate(distributions):
             "eta": 1.0 if m_name == "Standard OCSVM (eta=1.0)" else eta_val,
             "roc_auc": float(auc),
             "balanced_accuracy": float(bacc),
+            "pr_auc": float(pr_auc),
+            "anomaly_precision": anomaly_precision,
+            "anomaly_recall": anomaly_recall,
             "accuracy": float(acc),
             "n_support_vectors": int(n_sv),
             "sv_ratio": float(sv_ratio)

@@ -7,6 +7,7 @@ from dynamicsvm.benchmarks import (
     make_benchmark_moons,
 )
 from dynamicsvm.models.cosvm import COSVM
+from dynamicsvm.utils.metrics import average_precision_score, binary_precision_recall
 
 
 def test_oneclass_dataset_generators_return_expected_shapes():
@@ -40,5 +41,19 @@ def test_anomaly_benchmark_evaluator_accepts_cosvm():
     )
 
     assert 0.0 <= result["balanced_accuracy"] <= 1.0
+    assert 0.0 <= result["pr_auc"] <= 1.0
+    assert 0.0 <= result["anomaly_precision"] <= 1.0
+    assert 0.0 <= result["anomaly_recall"] <= 1.0
     assert result["fit_time_ms"] >= 0.0
     assert result["n_support_vectors"] > 0
+
+
+def test_anomaly_metrics_use_one_as_the_positive_label():
+    y_true = np.array([0, 1, 0, 1])
+    y_pred = np.array([0, 1, 1, 0])
+    y_score = np.array([0.1, 0.9, 0.8, 0.2])
+
+    precision, recall = binary_precision_recall(y_true, y_pred)
+    assert precision == 0.5
+    assert recall == 0.5
+    assert np.isclose(average_precision_score(y_true, y_score), 5.0 / 6.0)

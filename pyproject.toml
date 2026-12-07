@@ -17,7 +17,16 @@ dependencies = [
     "matplotlib>=3.3.0"
 ]
 
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["dynamicsvm*"]
+exclude = ["benchmark_figures*"]
+
 [project.optional-dependencies]
+benchmark = [
+    "pandas>=1.3.0",
+    "ucimlrepo>=0.0.7"
+]
 dev = [
     "pytest>=7.0.0"
 ]
